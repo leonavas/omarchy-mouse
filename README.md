@@ -95,7 +95,9 @@ sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw
 The rule lists the ROG Gladius III Wireless: its receiver (`0b05:197f`) and
 the mouse itself on its cable (`0b05:197d`), which enumerates as a separate
 device and answers the same query with the charging flag set. Other ROG mice
-likely speak the same protocol; add lines with their product ids.
+likely speak the same protocol; add their product ids to the rule and to
+`PRODUCTS` in `asus-battery.py`. Only the vendor interface is opened to the
+user, but any program you run can then send it commands, not just this widget.
 A sleeping mouse does not answer, so the icon dims until the next poll after
 it wakes.
 

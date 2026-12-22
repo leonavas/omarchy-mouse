@@ -11,6 +11,10 @@ import os
 import select
 
 ASUS_VENDOR = "00000B05"
+# Keep in step with udev/70-asus-rog-mouse.rules. Other ASUS hardware shares the
+# vendor page and may read the query as a different command.
+PRODUCTS = {"0000197F", "0000197D"}
+MAX_STALE_REPORTS = 64
 QUERY = bytes([0x12, 0x07])
 
 
@@ -39,8 +43,9 @@ def vendor_interface(node):
 def query(path):
     fd = os.open(path, os.O_RDWR | os.O_NONBLOCK)
     try:
-        while select.select([fd], [], [], 0)[0]:
-            os.read(fd, 64)
+        for _ in range(MAX_STALE_REPORTS):
+            if not select.select([fd], [], [], 0)[0] or not os.read(fd, 64):
+                break
         os.write(fd, QUERY + bytes(64 - len(QUERY)))
         for _ in range(10):
             if not select.select([fd], [], [], 0.5)[0]:
@@ -57,7 +62,9 @@ def query(path):
 def main():
     for node in sorted(os.listdir("/sys/class/hidraw")):
         info = uevent(node)
-        if not info.get("HID_ID", "").upper().startswith("0003:" + ASUS_VENDOR):
+        bus, _, ids = info.get("HID_ID", "").upper().partition(":")
+        vendor, _, product = ids.partition(":")
+        if bus != "0003" or vendor != ASUS_VENDOR or product not in PRODUCTS:
             continue
         if not vendor_interface(node):
             continue

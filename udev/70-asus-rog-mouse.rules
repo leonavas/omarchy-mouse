@@ -1,8 +1,10 @@
 # ASUS ROG wireless mice: let the logged-in user query the mouse's battery
-# over hidraw (see asus-battery.py). A mouse on its cable enumerates under a
-# second product id, so each mouse takes two lines. Find the ids with
-# `grep HID_ID /sys/class/hidraw/hidraw*/device/uevent`.
+# over hidraw (see asus-battery.py). Find a mouse's ids with
+# `grep HID_ID /sys/class/hidraw/hidraw*/device/uevent`; a mouse on its cable
+# enumerates under a second product id.
 #
-# ROG Gladius III Wireless: 2.4 GHz receiver, then the mouse on its cable
-KERNEL=="hidraw*", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="197f", TAG+="uaccess"
-KERNEL=="hidraw*", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="197d", TAG+="uaccess"
+# The product ids also match the pointer and media-key interfaces. Reading the
+# report descriptor keeps those closed: only usage page 0xFF01 gets access.
+#
+# ROG Gladius III Wireless: 197f is the 2.4 GHz receiver, 197d the mouse on its cable
+KERNEL=="hidraw*", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="197f|197d", PROGRAM="/usr/bin/od -An -tx1 -N3 /sys%p/device/report_descriptor", RESULT=="*06 01 ff", TAG+="uaccess"

@@ -58,11 +58,13 @@ Panel {
     : root.globalSensitivity
 
   // -------------------------------------------------------------- battery
-  readonly property var device: {
+  readonly property var upowerDevice: {
     var list = UPower.devices ? (UPower.devices.values || []) : []
     // Gaming mice sometimes land under GamingInput rather than Mouse.
-    var upower = Model.mouseBattery(list, [UPowerDeviceType.Mouse, UPowerDeviceType.GamingInput])
-    if (upower) return upower
+    return Model.mouseBattery(list, [UPowerDeviceType.Mouse, UPowerDeviceType.GamingInput])
+  }
+  readonly property var device: {
+    if (root.upowerDevice) return root.upowerDevice
     // ASUS ROG mice never reach UPower: no kernel driver reports their
     // battery. asus-battery.py asks the receiver directly, and its reading is
     // shaped like a UPower device so everything below reads it the same way.
@@ -233,6 +235,7 @@ Panel {
         "--urgency=critical",
         "--expire-time=30000",
         "--icon=battery-caution",
+        "--",
         name + " battery critical",
         root.percent + "% left — charge it now, it is about to switch off."
       ]
@@ -244,6 +247,7 @@ Panel {
         "--app-name=Mouse",
         "--urgency=normal",
         "--icon=input-mouse",
+        "--",
         name + " battery running out",
         root.percent + "% left — better to find that charger soon."
       ]
@@ -358,7 +362,7 @@ Panel {
   // far finer than a mouse battery moves, and the query is a single report.
   Timer {
     interval: 60000
-    running: true
+    running: !root.upowerDevice
     repeat: true
     triggeredOnStart: true
     onTriggered: if (!asusProc.running) asusProc.running = true
@@ -478,6 +482,7 @@ Panel {
 
             Text {
               text: root.modelName.length > 0 ? root.modelName : "Mouse"
+              textFormat: Text.PlainText
               color: root.bar.foreground
               font.family: root.bar.fontFamily
               font.pixelSize: Style.font.title
